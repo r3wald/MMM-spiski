@@ -1,0 +1,16 @@
+{
+  "LOADING": "Loading lists …",
+  "EMPTY": "Nothing open",
+  "MORE": "+ {count} more",
+  "NO_LISTS": "No lists shared with this mirror yet",
+  "UNREADABLE": "not readable",
+  "LIST_UNAVAILABLE": "List {id}… is not available",
+  "STALE": "Last updated {time}",
+  "ERROR_NETWORK": "Spiski is not reachable",
+  "ERROR_MISSING_CODE": "Spiski: account code missing",
+  "ERROR_INVALID_CODE": "Spiski: account code is invalid",
+  "ERROR_INVALID_URL": "Spiski: apiUrl is invalid",
+  "ERROR_KEY_MISMATCH": "Spiski: account code does not match the account",
+  "ERROR_NOT_ENCRYPTED": "Spiski: account is not set up",
+  "ERROR_UPGRADE_REQUIRED": "Spiski: please update MMM-Spiski"
+}

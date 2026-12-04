@@ -1,0 +1,44 @@
+.MMM-Spiski .spiski-list + .spiski-list {
+  margin-top: 20px;
+}
+
+.MMM-Spiski .spiski-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.MMM-Spiski .spiski-dot {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+
+.MMM-Spiski .spiski-items {
+  border-collapse: collapse;
+}
+
+.MMM-Spiski .spiski-item td {
+  padding: 0;
+  vertical-align: top;
+  text-align: left;
+}
+
+.MMM-Spiski .spiski-quantity {
+  padding-right: 12px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.MMM-Spiski .spiski-done {
+  opacity: 0.5;
+}
+
+.MMM-Spiski .spiski-done .spiski-text {
+  text-decoration: line-through;
+}
+
+.MMM-Spiski .spiski-stale {
+  margin-top: 10px;
+}

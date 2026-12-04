@@ -1,0 +1,16 @@
+{
+  "LOADING": "Listen werden geladen …",
+  "EMPTY": "Nichts offen",
+  "MORE": "+ {count} weitere",
+  "NO_LISTS": "Noch keine Liste mit diesem Spiegel geteilt",
+  "UNREADABLE": "nicht lesbar",
+  "LIST_UNAVAILABLE": "Liste {id}… ist nicht verfügbar",
+  "STALE": "Stand: {time}",
+  "ERROR_NETWORK": "Spiski ist nicht erreichbar",
+  "ERROR_MISSING_CODE": "Spiski: Konto-Code fehlt",
+  "ERROR_INVALID_CODE": "Spiski: Konto-Code ist ungültig",
+  "ERROR_INVALID_URL": "Spiski: apiUrl ist ungültig",
+  "ERROR_KEY_MISMATCH": "Spiski: Konto-Code passt nicht zum Konto",
+  "ERROR_NOT_ENCRYPTED": "Spiski: Konto ist nicht eingerichtet",
+  "ERROR_UPGRADE_REQUIRED": "Spiski: bitte MMM-Spiski aktualisieren"
+}
