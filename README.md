@@ -37,10 +37,18 @@ git pull
 
 ```bash
 cd ~/MagicMirror/modules/MMM-Spiski
-node bin/spiski.js create-account
+npm run create-account
 ```
 
 This prints the account code of the new account and a configuration block to copy. Keep the code: it cannot be recovered. If it gets lost, create a new account and share the lists again.
+
+The command also looks at `config/config.js` of your MagicMirror and offers to enter the account there:
+
+- If the file has no MMM-Spiski section yet, it offers to add one.
+- If it already has MMM-Spiski sections, it offers to replace the account in them. Lists shared with the previous account then show as unavailable until you share them with the new one.
+- If there is no `config.js`, it says so and you add the block yourself.
+
+Nothing changes without your confirmation. Before the first change, the command copies the file to `config.js.original`; an existing copy is kept, so it always holds the version before the first change.
 
 ### 2. Share a list with the mirror
 
@@ -48,12 +56,14 @@ In the Spiski app, open the list, choose *share*, and **untick all permissions**
 
 ```bash
 export SPISKI_ACCOUNT_CODE="05QHR-6JE1C-…"
-node bin/spiski.js join "https://spiski.r3wald.net/join/K3M9QZ7T2B8XWPRC4N6DHJFA#k=…&l=…"
+npm run join -- "https://spiski.r3wald.net/join/K3M9QZ7T2B8XWPRC4N6DHJFA#k=…&l=…"
 ```
 
-Put the link in quotes. The part after `#` carries the key of the list, and without quotes the shell cuts it off. Each invite link works once and expires after seven days.
+The `--` passes the link on to the command. Put the link in quotes. The part after `#` carries the key of the list, and without quotes the shell cuts it off. Each invite link works once and expires after seven days.
 
-The command prints the id of the list. Repeat this step for every list the mirror should show. `node bin/spiski.js lists` shows all lists the mirror's account can see.
+The command prints the id of the list. Repeat this step for every list the mirror should show. `npm run lists` shows all lists the mirror's account can see.
+
+The three setup commands are npm scripts around `bin/spiski.js`; `node bin/spiski.js --help` lists their options.
 
 ### 3. Configure the module
 

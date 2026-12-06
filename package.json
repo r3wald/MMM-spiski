@@ -4,6 +4,9 @@
   "description": "MagicMirror² module that shows lists from Spiski",
   "main": "MMM-Spiski.js",
   "scripts": {
+    "create-account": "node bin/spiski.js create-account",
+    "join": "node bin/spiski.js join",
+    "lists": "node bin/spiski.js lists",
     "lint": "eslint",
     "lint:fix": "eslint --fix",
     "test": "node --test tests/"

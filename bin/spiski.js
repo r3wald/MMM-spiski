@@ -4,13 +4,17 @@
  * join the lists that were shared with it. The running mirror only reads.
  */
 const crypto = require("node:crypto")
+const fs = require("node:fs")
+const path = require("node:path")
 const readline = require("node:readline/promises")
 const { parseArgs } = require("node:util")
 const { ApiError, DEFAULT_API_URL, SpiskiApi, normalizeApiUrl } = require("../lib/api")
 const spiski = require("../lib/crypto")
+const { ConfigEditError, MODULE_NAME, addSection, inspectConfig, replaceAccount, writeConfig } = require("../lib/mm-config")
 const { AccountSession } = require("../lib/session")
 
-const USAGE = `Usage: node bin/spiski.js <command> [options]
+const USAGE = `Usage: npm run <command> -- [options]
+       node bin/spiski.js <command> [options]
 
 Commands:
   create-account           Create a Spiski account for the mirror and print its account code
@@ -22,7 +26,12 @@ Options:
                            join uses the host of the invite link)
   --account-code <code>    Account code of the mirror (join, lists). Better: set the
                            environment variable SPISKI_ACCOUNT_CODE, or enter it when asked.
+  --config <file>          MagicMirror configuration that create-account offers to update
+                           (default: config/config.js of the MagicMirror this module is installed in)
 `
+
+/** The module lives in <MagicMirror>/modules/MMM-Spiski. */
+const CONFIG_FILE = path.resolve(__dirname, "..", "..", "..", "config", "config.js")
 
 /** An expected problem: shown without a stack trace. */
 class CliError extends Error {}
@@ -47,6 +56,68 @@ async function readAccountCode(options) {
       checksum: "the checksum does not match, most likely a typo",
     }
     throw new CliError(`This is not a valid account code: ${hints[error.reason]}.`)
+  }
+}
+
+/** Asks a yes/no question. No answer (input closed) counts as no. */
+async function confirm(question) {
+  const prompt = readline.createInterface({ input: process.stdin, output: process.stdout })
+  const closed = new Promise(resolve => prompt.once("close", () => resolve("")))
+  const answer = await Promise.race([prompt.question(`${question} [y/N] `), closed])
+  prompt.close()
+  return ["y", "yes", "j", "ja"].includes(answer.trim().toLowerCase())
+}
+
+/** Tells what create-account found, before anything is created. */
+function reportConfig(file, found) {
+  if (found.state === "missing") {
+    console.log(`No MagicMirror configuration found at ${file}.`)
+    console.log("The account is created anyway. Add the configuration block below yourself.\n")
+  } else if (found.state === "unusable") {
+    console.log(`Found ${file}, but it cannot be changed automatically: ${found.reason}.`)
+    console.log("The account is created anyway. Add the configuration block below yourself.\n")
+  } else if (found.sections === 0) {
+    console.log(`Found ${file}. It has no ${MODULE_NAME} section yet.\n`)
+  } else {
+    console.log(`Found ${file}. It already has ${sectionCount(found.sections)}.\n`)
+  }
+}
+
+function sectionCount(count) {
+  return count === 1 ? `one ${MODULE_NAME} section` : `${count} ${MODULE_NAME} sections`
+}
+
+/** Offers to put the new account into the configuration, and does it on a yes. */
+async function offerConfigChange(file, apiUrl, accountCode) {
+  // Look again: the account was created in between, and the first look is only a report.
+  const found = inspectConfig(file)
+  if (found.state !== "ok") return
+  const adding = found.sections === 0
+  console.log("")
+  if (!adding) {
+    console.log("Lists shared with the account used there so far show as unavailable until you share them with the new one.")
+  }
+  const question = adding
+    ? `Add a ${MODULE_NAME} section with this account to ${file}?`
+    : `Replace the account in ${found.sections === 1 ? "that section" : `those ${found.sections} sections`} with the new one?`
+  if (!await confirm(question)) {
+    console.log(`${file} was not changed.`)
+    return
+  }
+
+  const values = { accountCode, apiUrl: apiUrl === DEFAULT_API_URL ? null : apiUrl, defaultApiUrl: DEFAULT_API_URL }
+  try {
+    const text = fs.readFileSync(file, "utf8")
+    const changed = adding ? addSection(text, values) : replaceAccount(text, values).text
+    const { backup, backupCreated } = writeConfig(file, changed)
+    console.log(adding ? `Added the section to ${file}.` : `Replaced the account in ${file}.`)
+    console.log(backupCreated
+      ? `The previous version is in ${backup}.`
+      : `${backup} exists already and was kept: it holds the version before the first change.`)
+    console.log("Restart MagicMirror to apply the change.")
+  } catch (error) {
+    if (!(error instanceof ConfigEditError)) throw error
+    console.log(`Could not change ${file}: ${error.message}. Add the configuration block above yourself.`)
   }
 }
 
@@ -84,6 +155,10 @@ function describeList(list) {
 
 async function createAccount(options) {
   const apiUrl = normalizeApiUrl(options["api-url"])
+  const configFile = options.config ? path.resolve(options.config) : CONFIG_FILE
+  const found = inspectConfig(configFile)
+  reportConfig(configFile, found)
+
   const accountId = crypto.randomUUID()
   const key = crypto.randomBytes(spiski.KEY_LENGTH)
   const api = new SpiskiApi({ apiUrl, accountId })
@@ -101,8 +176,9 @@ async function createAccount(options) {
   console.log("Treat it like a password: it gives access to every list shared with the mirror.")
   console.log("It cannot be recovered. If it gets lost, create a new account and share the lists again.\n")
   console.log("Next: in the Spiski app, share a list and untick all permissions (the mirror only reads),")
-  console.log("then run:  node bin/spiski.js join \"<invite link>\"\n")
+  console.log("then run:  npm run join -- \"<invite link>\"\n")
   console.log(`Configuration for config/config.js:\n\n${configSnippet(apiUrl, code, [])}`)
+  if (found.state === "ok") await offerConfigChange(configFile, apiUrl, code)
 }
 
 async function join(options, positionals) {
@@ -150,7 +226,7 @@ async function lists(options) {
   const account = await readAccountCode(options)
   const all = await loadLists(apiUrl, account.code)
   if (all.length === 0) {
-    console.log(`No lists on ${apiUrl} yet. Share one with the mirror and run: node bin/spiski.js join "<invite link>"`)
+    console.log(`No lists on ${apiUrl} yet. Share one with the mirror and run: npm run join -- "<invite link>"`)
     return
   }
   console.log(all.map(describeList).join("\n"))
@@ -162,6 +238,7 @@ async function main() {
     options: {
       "api-url": { type: "string" },
       "account-code": { type: "string" },
+      "config": { type: "string" },
       "help": { type: "boolean", short: "h" },
     },
   })
